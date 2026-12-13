@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stellar Payment Analytics</title>
+  <link rel="icon" href="/mark.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand"><img src="/mark.svg" width="36" height="36" alt="">Stellar<span>Payment Analytics</span></div>
+      <div class="nav-right">
+        <span class="readonly"><i data-icon="shield"></i>Read-only</span>
+        <div class="switch" aria-label="Data source">
+          <button id="demo" aria-pressed="true"><i data-icon="database"></i>Demo data</button>
+          <button id="live" aria-pressed="false"><i data-icon="radio"></i>Live network</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="headline">
+      <div>
+        <h1>Payment overview</h1>
+        <div class="account">
+          <span id="source">Demo account</span><span class="dot"></span>
+          <code id="address"></code>
+          <button id="copy" aria-label="Copy account address" title="Copy account address"><i data-icon="copy"></i></button>
+          <button id="refresh" hidden aria-label="Refresh payments" title="Refresh payments"><i data-icon="refresh"></i></button>
+        </div>
+      </div>
+      <div class="tools">
+        <button class="control" id="asset" aria-haspopup="dialog"><i data-icon="coin"></i><span></span><i data-icon="down"></i></button>
+        <button class="control" id="range" aria-haspopup="dialog"><i data-icon="calendar"></i><span></span><i data-icon="down"></i></button>
+        <div class="exporter">
+          <button class="primary" id="export" aria-expanded="false" aria-controls="formats"><i data-icon="download"></i>Export<i data-icon="down"></i></button>
+          <div class="menu" id="formats" hidden>
+            <button id="csv">Payments CSV</button><button id="json">Report JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="warning" role="status" hidden></div>
+    <div id="error" role="alert" hidden></div>
+    <section class="metrics" aria-label="Selected asset totals" id="metrics"></section>
+    <div class="charts">
+      <section class="panel flow">
+        <div class="section-head">
+          <h2>Payment flow</h2>
+          <div class="legend"><span>Incoming</span><span>Outgoing</span></div>
+          <div class="switch">
+            <button id="line" aria-pressed="true" aria-label="Line chart" title="Line chart"><i data-icon="line"></i></button>
+            <button id="bar" aria-pressed="false" aria-label="Bar chart" title="Bar chart"><i data-icon="bar"></i></button>
+          </div>
+        </div>
+        <div id="plot" tabindex="0" role="group" aria-label="Payment flow. Use arrow keys to inspect values."></div>
+      </section>
+      <section class="panel breakdown">
+        <div class="section-head"><h2>Asset mix</h2><span class="note">All assets</span></div>
+        <div class="mix-body">
+          <div id="ring"></div>
+          <div id="mix"></div>
+        </div>
+      </section>
+    </div>
+    <section class="panel history">
+      <div class="section-head">
+        <h2>Payment history</h2><span class="badge" id="row-count"></span>
+        <div class="switch" id="directions" aria-label="History direction">
+          <button aria-pressed="true" data-direction="all">All</button>
+          <button aria-pressed="false" data-direction="incoming">Incoming</button>
+          <button aria-pressed="false" data-direction="outgoing">Outgoing</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Direction</th>
+            <th>Counterparty</th>
+            <th>Operation</th>
+            <th><button id="sort-date">Date (UTC)<i data-icon="sort"></i></button></th>
+            <th><button id="sort-amount">Amount<i data-icon="sort"></i></button></th>
+            <th aria-label="Details"></th>
+          </tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+      <div id="empty" hidden>No matching payments. Try another date range, asset or direction.</div>
+      <div class="pager">
+        <span id="showing"></span>
+        <button id="prev" class="control" aria-label="Previous page"><i data-icon="left"></i></button>
+        <span id="page"></span>
+        <button id="next" class="control" aria-label="Next page"><i data-icon="right"></i></button>
+      </div>
+    </section>
+    <footer><span id="footnote"></span><span>Stellar Payment Analytics · v0.1.0</span></footer>
+  </main>
+
+  <dialog id="connect">
+    <form id="lookup">
+      <h2>Analyze a public account</h2>
+      <p>Read successful payments from Stellar's public Horizon API. Only enter a public G address. Never paste a secret key.</p>
+      <label>Public address<input id="account-input" autocomplete="off" spellcheck="false" placeholder="G…" required maxlength="56" pattern="G[A-Z2-7]{55}"></label>
+      <label>Recent operations to scan
+        <select id="pages">
+          <option value="1">Up to 200</option>
+          <option value="5" selected>Up to 1,000</option>
+          <option value="20">Up to 4,000</option>
+        </select>
+      </label>
+      <p class="form-error" id="lookup-error" role="alert"></p>
+      <div class="actions"><button type="button" class="control cancel">Cancel</button><button type="submit" class="primary" id="load">Analyze account</button></div>
+    </form>
+  </dialog>
+  <dialog id="dates">
+    <form id="date-form">
+      <h2>Date range</h2>
+      <p>Both dates are inclusive in UTC. Presets end on the latest loaded payment.</p>
+      <div class="presets"><button type="button" class="control" data-days="7">7 days</button><button type="button" class="control" data-days="30">30 days</button><button type="button" class="control" data-days="90">90 days</button><button type="button" class="control" data-days="0">All loaded</button></div>
+      <div class="pair">
+        <label>From<input type="date" id="start" min="1900-01-01" max="9998-12-31" required></label>
+        <label>To<input type="date" id="end" min="1900-01-01" max="9998-12-31" required></label>
+      </div>
+      <p class="form-error" id="date-error" role="alert"></p>
+      <div class="actions"><button type="button" class="control cancel">Cancel</button><button type="submit" class="primary">Apply dates</button></div>
+    </form>
+  </dialog>
+  <dialog id="assets"><h2>Select asset</h2><p>Issued assets are grouped by code and issuer.</p>
+    <div id="asset-list"></div><div class="actions"><button class="control cancel">Close</button></div>
+  </dialog>
+  <dialog id="detail"><h2>Payment details</h2><dl id="fields"></dl><div class="actions"><button class="primary cancel">Done</button></div></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
